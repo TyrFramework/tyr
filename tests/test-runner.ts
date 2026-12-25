@@ -156,7 +156,7 @@ function buildSmokeContext(testParams: CommandTest): TyrContext {
             delete: noopAsync,
             ensureLine: noopAsync,
         },
-        db:     { searchBrokerOnDB: async () => 'smoke-broker', execute: noopAsync },
+        db:     { select: async () => [] },
         git:    { clone: noopAsync, commit: noopAsync, addAll: noopAsync, init: noopAsync },
         docker: { run: noopAsync, composeUp: noopAsync, containerExists: async () => false, isRunning: async () => true },
         web:    { selectFromWeb: async () => [] },

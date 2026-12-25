@@ -25,7 +25,7 @@ import yaml from 'js-yaml';
 import dotenv from 'dotenv';
 import { fileURLToPath, pathToFileURL } from 'url';
 import { homedir } from 'os';
-import { Container } from './Container';
+import { Container, type ServiceContainer } from './Container';
 
 import gen from './sys/gen';
 import rem from './sys/rem';
@@ -47,11 +47,13 @@ interface TyrConfig {
 
 /**
  * The object every Tyr command receives as its sole argument. Built once per invocation by
- * {@link Kernel.handle} from the {@link Container}'s services plus the four framework-level
- * members declared explicitly below (`frameworkRoot`, `userRoot`, `run`, `task`, `fail`) — see
- * `[key: string]: any` for why Managers (e.g. `shell`, `fs`, `git`) are not enumerated here too.
+ * {@link Kernel.handle} from the {@link Container}'s services plus the five framework-level
+ * members declared explicitly below (`frameworkRoot`, `userRoot`, `run`, `task`, `fail`).
+ * Extending {@link ServiceContainer} is what gives commands autocompletion and type errors on
+ * Managers (`shell`, `fs`, `git`, ...): calling a method that doesn't exist fails in the editor,
+ * not at runtime.
  */
-export interface TyrContext {
+export interface TyrContext extends ServiceContainer {
     /** Absolute path to the Tyr framework installation itself (this repository / npm package),
      *  resolved once in the Kernel constructor from `__dirname`. */
     frameworkRoot: string;
@@ -70,12 +72,6 @@ export interface TyrContext {
      *  current command name, optionally carrying a `suggestion` shown to the user. Never returns
      *  (typed `never`) so callers can use it in expression position, e.g. `x ?? fail('missing x')`. */
     fail: (msg: string, suggestion?: string) => never;
-    /** Every Manager from {@link ServiceContainer} (`shell`, `fs`, `git`, `aiVendor`, ...) is also
-     *  present here, spread in from `Container.get()`. Kept as an index signature rather than
-     *  `& ServiceContainer` because a handful of call sites (see Kernel.handle's `--update`/
-     *  `--help` bootstrap contexts) construct a partial, Manager-only context before the full one
-     *  exists. */
-    [key: string]: any;
 }
 
 type CommandFunction = (args: string[]) => Promise<void>;

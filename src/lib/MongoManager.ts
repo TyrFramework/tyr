@@ -81,7 +81,7 @@ export class MongoManager {
    */
   public async findOne<T extends Document>(collection: string, filter: Filter<T>, options?: FindOptions): Promise<WithId<T> | null> {
     await this.init();
-    const result = await this.db.collection<T>(collection).findOne(filter, options);
+    const result = await this.db.collection<T>(collection).findOne<WithId<T>>(filter, options);
     await this.close();
     return result;
   }

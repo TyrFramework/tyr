@@ -1,8 +1,13 @@
 import { vi } from 'vitest';
 import { TyrContext } from '../src/core/Kernel.js';
 
-export const createMockContext = (): TyrContext & Record<string, any> => ({
+/**
+ * Builds a mocked TyrContext for unit-testing a command. It stubs the Manager methods the existing
+ * tests need, not every method of every Manager — hence the cast. Add what your command calls.
+ */
+export const createMockContext = () => ({
     frameworkRoot: '/mock/root',
+    userRoot: '/mock/home/.tyr',
     logger: {
         log:     vi.fn(),
         info:    vi.fn(),
@@ -25,8 +30,7 @@ export const createMockContext = (): TyrContext & Record<string, any> => ({
         ensureLine: vi.fn().mockResolvedValue(undefined),
     },
     db: {
-        searchBrokerOnDB: vi.fn().mockResolvedValue('mock-broker'),
-        execute:          vi.fn().mockResolvedValue(undefined),
+        select: vi.fn().mockResolvedValue([]),
     },
     git: {
         clone:  vi.fn().mockResolvedValue(undefined),
@@ -60,4 +64,4 @@ export const createMockContext = (): TyrContext & Record<string, any> => ({
         (error as any).suggestion = suggestion;
         throw error;
     }),
-});
+}) as unknown as TyrContext & Record<string, any>;
