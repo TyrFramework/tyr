@@ -72,6 +72,20 @@ describe('config (tyr --config)', () => {
         expect(npmInstallDirs).toEqual([path.join(homeDir, '.tyr')]);
     }, 30000);
 
+    it('keeps every backup when run several times in the same minute', async () => {
+        const userRoot = path.join(homeDir, '.tyr');
+        fs.mkdirSync(userRoot);
+        fs.writeFileSync(path.join(userRoot, 'map.yml'), 'commands:\n  mine: ./commands/mine.tyr.ts\n');
+
+        await config(context)([]);
+        await config(context)([]);
+
+        const backups = fs.readdirSync(homeDir).filter((name) => name.startsWith('.tyr.bak.'));
+        const maps = backups.map((name) => fs.readFileSync(path.join(homeDir, name, 'map.yml'), 'utf-8'));
+        expect(backups).toHaveLength(2);
+        expect(maps.some((map) => map.includes('mine'))).toBe(true);
+    }, 30000);
+
     it('backfills imported_modules.yaml when cloning a repo that predates the feature', async () => {
         // Set up a bare "remote" and a working clone that already has map.yml
         // (an established ~/.tyr repo) but no imported_modules.yaml, mirroring

@@ -28,8 +28,7 @@ to load your aliases and plugins.
 > **Run `tyr --config` once, before creating commands.** On an existing `~/.tyr` it first copies
 > everything except `logs/` to `~/.tyr.bak.<timestamp>` and then resets `map.yml` and
 > `imported_modules.yaml`, so your commands stop being registered. Their files stay in `commands/`. To
-> recover, copy both files back from the backup. Don't run it twice in the same minute: the second
-> backup replaces the first.
+> recover, copy both files back from the backup.
 
 With `--repo`:
 

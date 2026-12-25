@@ -268,7 +268,10 @@ export default function config({ logger, fs: tyrFs, frameworkRoot, shell }: TyrC
 
               let backupPath: string | null = null;
         if (existsSync(userRoot)) {
-            backupPath = `${userRoot}.bak.${makeTimestamp()}`;
+            const baseBackupPath = `${userRoot}.bak.${makeTimestamp()}`;
+            backupPath = baseBackupPath;
+            // The timestamp only has minutes: never write over a backup made in the same one.
+            for (let n = 2; existsSync(backupPath); n++) backupPath = `${baseBackupPath}_${n}`;
             backupUserRoot(userRoot, backupPath);
             logger.warn(`Previous configuration backed up at: ${backupPath}`);
         }
