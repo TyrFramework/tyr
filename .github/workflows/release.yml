@@ -13,6 +13,8 @@ on:
 jobs:
   release:
     name: Publish to npm & create GitHub Release
+    # Forks publish through fork-release.yml instead.
+    if: github.repository == 'TyrFramework/tyr'
     runs-on: ubuntu-latest
     permissions:
       contents: write

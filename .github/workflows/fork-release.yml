@@ -34,6 +34,9 @@ on:
 jobs:
   release:
     name: Publish fork to npm & create GitHub Release
+    # The upstream repository publishes through release.yml. Without this, one tag starts both
+    # workflows there, and whichever publishes second fails.
+    if: github.repository != 'TyrFramework/tyr'
     runs-on: ubuntu-latest
     permissions:
       contents: write
