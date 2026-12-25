@@ -180,8 +180,9 @@ export default function help({ userRoot }: TyrContext) {
             { name: '--add',     description: 'Registers a manifest.json URL as an imported module and syncs it.', usage: 'tyr --add <manifest-url> [name]' },
             { name: '--del',     description: 'Unregisters an imported module and removes the commands it owns.', usage: 'tyr --del <module-name>' },
             { name: '--manifest', description: 'Generates ~/.tyr/manifest.json from your commands (needs a GitHub-linked repo).', usage: 'tyr --manifest' },
-            { name: 'gen',       description: 'Generates a new command from a description using AI.', usage: 'tyr gen <name> "<description>"' },
-            { name: 'doc',       description: 'Opens the framework documentation in the browser.', usage: 'tyr doc' },
+            { name: 'gen',       description: 'Creates a new command from a template and registers it.', usage: 'tyr gen <command-name> <file-name>' },
+            { name: 'rem',       description: 'Deletes a command file and unregisters it.',   usage: 'tyr rem <command-name>' },
+            { name: 'doc',       description: 'Serves the framework documentation at http://localhost:3000.', usage: 'tyr doc' },
             { name: 'doc:build', description: 'Writes the framework documentation as static JSON (for the pages/docs site).', usage: 'tyr doc:build [--out <path>]' },
             { name: 'chat',      description: 'Opens an AI chat + file browser for a directory.',  usage: 'tyr chat [directory] [--port <n>] [--split <0-1>]' },
         ];
@@ -244,7 +245,7 @@ export default function help({ userRoot }: TyrContext) {
         }
 
         console.log(separator);
-        console.log(`  ${dim}Generate a new command with ${cyan}tyr gen <name> "<what it should do>"${reset}`);
+        console.log(`  ${dim}Create a new command with ${cyan}tyr gen <command-name> <file-name>${reset}`);
         console.log('');
     };
 }
