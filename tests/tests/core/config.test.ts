@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
@@ -23,25 +23,35 @@ const mockLogger: Logger = {
 // HOME/USERPROFILE at a disposable temp dir to keep them isolated from the real
 // user's ~/.tyr. os.homedir() reads USERPROFILE (not HOME) on Windows, so both
 // must be overridden or these tests silently mutate the real home directory.
+//
+// The one thing replaced by a stub is `npm install`: the real one downloads the *published*
+// @tyrframework/cli and its whole dependency tree, so these tests used to measure the network
+// (and time out on Windows CI) instead of config(). Everything else, git included, runs for real.
 describe('config (tyr --config)', () => {
     let homeDir: string;
-    let originalHome: string | undefined;
-    let originalUserProfile: string | undefined;
     let context: TyrContext;
+    let npmInstallDirs: string[];
 
     beforeEach(() => {
         homeDir = fs.mkdtempSync(path.join(os.tmpdir(), 'tyr-config-home-'));
-        originalHome = process.env.HOME;
-        originalUserProfile = process.env.USERPROFILE;
-        process.env.HOME = homeDir;
-        process.env.USERPROFILE = homeDir;
+        vi.stubEnv('HOME', homeDir);
+        vi.stubEnv('USERPROFILE', homeDir);
+
+        const shell = new ShellManager();
+        const realExec = shell.exec.bind(shell);
+        npmInstallDirs = [];
+        vi.spyOn(shell, 'exec').mockImplementation(async (command) => {
+            if (command !== 'npm install') return realExec(command);
+            npmInstallDirs.push(shell.getCwd());
+            return '';
+        });
 
         context = {
             frameworkRoot: '/mock/root',
             userRoot: path.join(homeDir, '.tyr'),
             logger: mockLogger,
             fs: new FileSystemManager(mockLogger),
-            shell: new ShellManager(),
+            shell,
             run: async () => {},
             task: async (_: string, action: () => any) => action(),
             fail: () => { throw new Error('fail() called'); },
@@ -49,8 +59,7 @@ describe('config (tyr --config)', () => {
     });
 
     afterEach(() => {
-        process.env.HOME = originalHome;
-        process.env.USERPROFILE = originalUserProfile;
+        vi.unstubAllEnvs();
         fs.rmSync(homeDir, { recursive: true, force: true });
     });
 
@@ -60,6 +69,7 @@ describe('config (tyr --config)', () => {
         const importedModulesPath = path.join(homeDir, '.tyr', 'imported_modules.yaml');
         expect(fs.existsSync(importedModulesPath)).toBe(true);
         expect(fs.readFileSync(importedModulesPath, 'utf-8')).toBe('modules: {}\n');
+        expect(npmInstallDirs).toEqual([path.join(homeDir, '.tyr')]);
     }, 30000);
 
     it('backfills imported_modules.yaml when cloning a repo that predates the feature', async () => {
@@ -85,6 +95,7 @@ describe('config (tyr --config)', () => {
         const importedModulesPath = path.join(homeDir, '.tyr', 'imported_modules.yaml');
         expect(fs.existsSync(importedModulesPath)).toBe(true);
         expect(fs.readFileSync(importedModulesPath, 'utf-8')).toBe('modules: {}\n');
+        expect(npmInstallDirs).toEqual([path.join(homeDir, '.tyr')]);
 
         fs.rmSync(remoteDir, { recursive: true, force: true });
         fs.rmSync(seedDir, { recursive: true, force: true });

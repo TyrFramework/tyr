@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
@@ -16,19 +16,19 @@ const mockLogger: Logger = {
     warn: () => {},
 };
 
-// MemoryManager always writes under ~/.tyr/.tyr-mem — point HOME at a disposable temp dir so
-// these tests never touch the real user's memory store.
+// MemoryManager always writes under ~/.tyr/.tyr-mem — point the home directory at a disposable temp
+// dir so these tests never touch the real user's memory store. os.homedir() reads HOME on POSIX but
+// USERPROFILE on Windows, so both have to be overridden.
 describe('MemoryManager', () => {
     let homeDir: string;
-    let originalHome: string | undefined;
     let memory: MemoryManager;
     let projectA: string;
     let projectB: string;
 
     beforeEach(() => {
         homeDir = fs.mkdtempSync(path.join(os.tmpdir(), 'tyr-memory-home-'));
-        originalHome = process.env.HOME;
-        process.env.HOME = homeDir;
+        vi.stubEnv('HOME', homeDir);
+        vi.stubEnv('USERPROFILE', homeDir);
 
         memory = new MemoryManager(new FileSystemManager(mockLogger), mockLogger);
         projectA = fs.mkdtempSync(path.join(os.tmpdir(), 'tyr-memory-projA-'));
@@ -36,7 +36,7 @@ describe('MemoryManager', () => {
     });
 
     afterEach(() => {
-        process.env.HOME = originalHome;
+        vi.unstubAllEnvs();
         fs.rmSync(homeDir, { recursive: true, force: true });
         fs.rmSync(projectA, { recursive: true, force: true });
         fs.rmSync(projectB, { recursive: true, force: true });
@@ -57,6 +57,7 @@ describe('MemoryManager', () => {
     it('writes a valid frontmatter + summary + timeline markdown file', async () => {
         const filePath = await memory.recordConversation(projectA, entry());
         expect(fs.existsSync(filePath)).toBe(true);
+        expect(filePath.startsWith(homeDir)).toBe(true);
 
         const content = fs.readFileSync(filePath, 'utf-8');
         expect(content).toMatch(/^---\n/);
