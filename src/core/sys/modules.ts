@@ -578,7 +578,9 @@ export async function generateManifest(context: TyrContext): Promise<void> {
             ? path.relative(userRoot, scriptPath)
             : scriptPath.replace(/^\.[/\\]/, '');
 
-        if (repoRelativePath.startsWith('..')) {
+        // path.relative() can't express "a different drive" on Windows: it returns the absolute
+        // path instead (e.g. 'D:\tools\x.tyr.ts'), which never starts with '..'.
+        if (repoRelativePath.startsWith('..') || path.isAbsolute(repoRelativePath)) {
             logger.info(`Skipping '${name}': its file lives outside ~/.tyr and can't be published.`);
             skipped.push(name);
             continue;

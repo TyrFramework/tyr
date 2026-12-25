@@ -674,9 +674,20 @@ describe('generateManifest (tyr --manifest)', () => {
     });
 
     it('skips commands whose script lives outside ~/.tyr', async () => {
+        // On Windows "outside" also means "on another drive", where path.relative() returns an
+        // absolute path instead of one starting with '..'. The drive doesn't need to exist.
+        const otherDrive = path.parse(userRoot).root.toUpperCase().startsWith('Z') ? 'Y:' : 'Z:';
+        const otherRoot = process.platform === 'win32' ? `${otherDrive}\\` : '/';
+
         fs.writeFileSync(
             path.join(userRoot, 'map.yml'),
-            yaml.dump({ commands: { foo: './commands/foo.tyr.ts', outsider: '/tmp/somewhere-else/outsider.tyr.ts' } }),
+            yaml.dump({
+                commands: {
+                    foo: './commands/foo.tyr.ts',
+                    outsider: path.join(path.dirname(userRoot), 'somewhere-else', 'outsider.tyr.ts'),
+                    otherRootOutsider: path.join(otherRoot, 'somewhere-else', 'outsider.tyr.ts'),
+                },
+            }),
         );
         fs.writeFileSync(path.join(userRoot, 'commands', 'foo.tyr.ts'), 'export default () => async () => {};');
 
@@ -692,5 +703,6 @@ describe('generateManifest (tyr --manifest)', () => {
         const manifest = JSON.parse(fs.readFileSync(path.join(userRoot, 'manifest.json'), 'utf-8'));
         expect(manifest.foo).toBeDefined();
         expect(manifest.outsider).toBeUndefined();
+        expect(manifest.otherRootOutsider).toBeUndefined();
     });
 });
