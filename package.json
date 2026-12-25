@@ -1,9 +1,21 @@
 {
   "name": "@tyrframework/cli",
   "version": "1.0.4",
+  "description": "A TypeScript CLI framework: write a command as one function and get shell, files, git, Docker, databases and AI clients injected into it. Commands live in ~/.tyr and can be shared through a manifest.json.",
+  "homepage": "https://tyrframework.github.io",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/TyrFramework/tyr.git"
+  },
+  "bugs": {
+    "url": "https://github.com/TyrFramework/tyr/issues"
+  },
   "type": "module",
   "bin": {
-    "tyr": "./bin/tyr.js"
+    "tyr": "bin/tyr.js"
+  },
+  "engines": {
+    "node": "^20.19.0 || ^22.13.0 || >=23.5.0"
   },
   "exports": {
     ".": "./src/index.ts"
@@ -31,7 +43,6 @@
     "CLI",
     "scripting",
     "system management",
-    "task scheduling",
     "DevOps",
     "cross-platform"
   ],
@@ -40,7 +51,6 @@
   },
   "author": "Manel Andreu Pérez",
   "license": "MIT",
-  "description": "Tyr is a TypeScript-based environment that resolves this fragmentation through the creation, execution, and automation of CLI tools. Its architecture is built on dependency injection: the \"Kernel\" provides an execution context where \"Managers\" expose their functionality via an auto-generated API. Thanks to a code introspection system, the environment analyzes types and documentation in real-time, offering the programmer a ready-to-use catalog of tools. This completely decouples command logic from underlying libraries, allowing developers to invoke complex functions without needing to manage external packages or configurations.",
   "dependencies": {
     "@types/inquirer": "^9.0.9",
     "@types/mssql": "^9.1.8",
@@ -50,7 +60,6 @@
     "diff": "^9.0.0",
     "dotenv": "^17.2.3",
     "execa": "^6.1.0",
-    "find-config": "^1.0.0",
     "inquirer": "^13.2.1",
     "js-yaml": "^4.1.1",
     "mongodb": "^7.2.0",
