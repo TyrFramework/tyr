@@ -184,6 +184,10 @@ async function fetchManifest(web: any, manifestUrl: string): Promise<ParsedManif
  * - A command that doesn't exist yet in map.yml is installed.
  * - A command that already exists and isn't tracked in the lockfile is left
  *   untouched (it predates the import, or was hand-written).
+ * - A command whose target file already exists on disk without being tracked
+ *   for that command (e.g. `tyr gen hello greet` created greet.tyr.ts and a
+ *   manifest now defines `greet`) is left untouched too, even though its name
+ *   is free in map.yml.
  * - A command tracked in the lockfile is only re-downloaded when `force` is
  *   set (used by `tyr --update`), so day-to-day syncs never clobber content
  *   silently.
@@ -234,8 +238,6 @@ export async function syncModules(context: TyrContext, options: { force?: boolea
         } catch (e) {
             const reason = e instanceof Error ? e.message : String(e);
             logger.error(`Could not read manifest for module '${moduleName}': ${reason}`);
-            // logger.error() is silenced unless --debug is passed, so mirror it via
-            // logger.info() too — otherwise this failure would be entirely invisible.
             logger.info(`Skipped module '${moduleName}': ${reason}`);
             summary.failed.push({ command: moduleName, reason });
             continue;
@@ -260,12 +262,21 @@ export async function syncModules(context: TyrContext, options: { force?: boolea
                 continue;
             }
 
+            const fileName = toSafeFilename(commandName);
+            const destPath = path.join(userRoot, 'commands', `${fileName}.tyr.ts`);
+
+            // Checked against the live lock, not the snapshot: a file written for this same command
+            // earlier in this run (two modules defining it) may still be replaced, last one wins.
+            if (fs.exists(destPath) && !lock.commands[commandName]) {
+                logger.warn(`Skipping '${commandName}': commands/${fileName}.tyr.ts already exists and is not managed by an import.`);
+                summary.skipped.push(commandName);
+                continue;
+            }
+
             try {
                 const content = await web.get(fileUrl);
                 const fileContent = typeof content === 'string' ? content : JSON.stringify(content, null, 2);
 
-                const fileName = toSafeFilename(commandName);
-                const destPath = path.join(userRoot, 'commands', `${fileName}.tyr.ts`);
                 await fs.write(destPath, fileContent);
 
                 if (managed && managed.module !== moduleName) {
@@ -342,6 +353,23 @@ export async function syncModules(context: TyrContext, options: { force?: boolea
     }
 
     return summary;
+}
+
+/**
+ * Drops a command from the lockfile, so no module owns it any more. Called by
+ * `tyr gen` and `tyr rem`: once the user removes or replaces an imported
+ * command by hand, `tyr --update` must not overwrite what they put in its
+ * place and `tyr --del` must not delete it.
+ */
+export async function releaseCommand(fs: any, userRoot: string, commandName: string): Promise<void> {
+    const lockPath = path.join(userRoot, LOCK_FILE);
+    if (!fs.exists(lockPath)) return;
+
+    const lock = await loadYaml<ModulesLock>(fs, lockPath, { commands: {} });
+    if (!lock.commands?.[commandName]) return;
+
+    delete lock.commands[commandName];
+    await saveYaml(fs, lockPath, lock);
 }
 
 /**

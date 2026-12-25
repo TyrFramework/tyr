@@ -5,14 +5,15 @@
  * that file's header first if you haven't. This one deletes a hand-generated command's file and
  * removes it (plus any alias pointing at it) from `~/.tyr/map.yml`.
  *
- * Note this only handles commands the user (or `tyr gen`) registered directly. Commands installed
- * via `tyr --add <manifest-url>` are tracked separately in `~/.tyr/imported_modules.lock.yml` and
- * are removed with `tyr --del <module-name>` instead (see `sys/modules.ts`'s `removeModule()`),
- * which also knows how to clean up module-owned `.env.*.example` files that `rem` does not touch.
+ * This works on any registered command, imported ones included (their lockfile entry is dropped
+ * too), but one at a time: the module stays registered, so the next `tyr --modules sync` installs
+ * the command again. To remove everything a module installed, including its `.env.*.example` file,
+ * use `tyr --del <module-name>` instead (see `sys/modules.ts`'s `removeModule()`).
  */
 import path from 'path';
 import yaml from 'js-yaml';
 import type { TyrContext } from '../Kernel';
+import { releaseCommand } from './modules';
 
 // Same shape Kernel.ts and gen.ts use for ~/.tyr/map.yml — kept as a local copy for the same
 // reason gen.ts does (this is a standalone read/modify/write of that file).
@@ -89,6 +90,7 @@ export default function rem({ logger, fs, userRoot }: TyrContext) {
 
             const newYaml = yaml.dump(config, { indent: 2, lineWidth: -1 });
             await fs.write(mapPath, newYaml);
+            await releaseCommand(fs, userRoot, commandName);
 
             logger.success(`Command '${commandName}' removed.`);
         } catch (e) {

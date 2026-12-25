@@ -14,6 +14,7 @@
 import path from 'path';
 import yaml from 'js-yaml';
 import type { TyrContext } from '../Kernel';
+import { releaseCommand } from './modules';
 
 // Mirrors the shape Kernel.ts loads `~/.tyr/map.yml` into. Duplicated here (rather than imported
 // from Kernel.ts) because this is a local, on-disk read/modify/write of that same file — see
@@ -132,6 +133,10 @@ export default function gen({ logger, fs, userRoot }: TyrContext) {
 
             const newYaml = yaml.dump(config, { indent: 2, lineWidth: -1 });
             await fs.write(mapPath, newYaml);
+
+            // The name may have belonged to an imported module until now. It's the user's from here
+            // on, so a later `tyr --update`/`tyr --del` must not touch it.
+            await releaseCommand(fs, userRoot, commandName);
 
             logger.success(`Command '${commandName}' created at ${filePath}`);
             logger.success(`Registered in ${mapPath}`);

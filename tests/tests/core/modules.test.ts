@@ -6,6 +6,8 @@ import yaml from 'js-yaml';
 import { execa } from 'execa';
 
 import { syncModules, addModule, removeModule, generateManifest } from '../../../src/core/sys/modules.js';
+import gen from '../../../src/core/sys/gen.js';
+import rem from '../../../src/core/sys/rem.js';
 import { FileSystemManager } from '../../../src/lib/FileSystemManager.js';
 import { ShellManager } from '../../../src/lib/ShellManager.js';
 import { Logger } from '../../../src/core/Logger.js';
@@ -184,6 +186,61 @@ describe('modules (imported_modules.yaml sync)', () => {
         expect(summary.skipped).toEqual(['foo']);
         expect(fs.readFileSync(path.join(userRoot, 'commands', 'foo.tyr.ts'), 'utf-8')).toBe('hand-written');
         expect(readLock().foo).toBeUndefined();
+    });
+
+    it('never overwrites a hand-written file registered under a different command name', async () => {
+        // What `tyr gen hello foo` leaves behind: the file name doesn't match the command name.
+        fs.writeFileSync(path.join(userRoot, 'map.yml'), yaml.dump({ commands: { hello: './commands/foo.tyr.ts' } }));
+        fs.writeFileSync(path.join(userRoot, 'commands', 'foo.tyr.ts'), 'hand-written');
+
+        writeImportedModules({ moduleA: 'https://raw.githubusercontent.com/org/repo/manifestA.json' });
+        webGet.mockImplementation(async (url: string) => {
+            if (url.includes('manifestA')) return { foo: 'https://raw.githubusercontent.com/org/repo/foo.tyr.ts' };
+            return 'imported version';
+        });
+
+        const summary = await syncModules(context, { force: true });
+
+        expect(summary.skipped).toEqual(['foo']);
+        expect(fs.readFileSync(path.join(userRoot, 'commands', 'foo.tyr.ts'), 'utf-8')).toBe('hand-written');
+        expect(readMap()).toEqual({ hello: './commands/foo.tyr.ts' });
+        expect(readLock().foo).toBeUndefined();
+    });
+
+    describe('when a hand-written command replaces an imported one', () => {
+        const mine = () => path.join(userRoot, 'commands', 'mine.tyr.ts');
+
+        beforeEach(async () => {
+            writeImportedModules({ moduleA: 'https://raw.githubusercontent.com/org/repo/manifestA.json' });
+            webGet.mockImplementation(async (url: string) => {
+                if (url.includes('manifestA')) return { foo: 'https://raw.githubusercontent.com/org/repo/foo.tyr.ts' };
+                return 'imported version';
+            });
+            await syncModules(context);
+            expect(readLock().foo).toBeDefined();
+        });
+
+        it('`tyr rem` + `tyr gen` hands the command over, so --update leaves it alone', async () => {
+            await rem(context)(['foo']);
+            expect(readLock().foo).toBeUndefined();
+
+            await gen(context)(['foo', 'foo']);
+            const filePath = path.join(userRoot, 'commands', 'foo.tyr.ts');
+            fs.writeFileSync(filePath, 'hand-written');
+            await syncModules(context, { force: true });
+
+            expect(fs.readFileSync(filePath, 'utf-8')).toBe('hand-written');
+        });
+
+        it('`tyr gen` over the same name hands it over too, so --del does not delete the new file', async () => {
+            await gen(context)(['foo', 'mine']);
+            expect(readLock().foo).toBeUndefined();
+
+            await removeModule(context, 'moduleA');
+
+            expect(fs.existsSync(mine())).toBe(true);
+            expect(readMap().foo).toBe('./commands/mine.tyr.ts');
+        });
     });
 
     it('resolves same-name collisions across modules with "last one wins"', async () => {
