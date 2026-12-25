@@ -440,7 +440,9 @@ export class ChatManager {
                     }
                 };
                 server.once('error', onError);
-                server.listen(port, () => {
+                // Loopback only: the server has no authentication and exposes the directory's
+                // files. Without a host, Node would listen on every network interface.
+                server.listen(port, '127.0.0.1', () => {
                     server.removeListener('error', onError);
                     const address = server.address();
                     resolve(typeof address === 'object' && address ? address.port : port);

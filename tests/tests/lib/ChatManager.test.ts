@@ -47,6 +47,17 @@ describe('ChatManager', () => {
         expect(res.data).toContain('id="tree"');
     });
 
+    it('is not reachable from other machines on the network', async () => {
+        const lanAddress = Object.values(os.networkInterfaces())
+            .flat()
+            .find((iface) => iface?.family === 'IPv4' && !iface.internal)?.address;
+        const listener = (chat as any).sessions.get(session.id).server.address();
+        expect(listener.address).toBe('127.0.0.1');
+        if (lanAddress) {
+            await expect(axios.get(`http://${lanAddress}:${session.port}/`, { timeout: 3000 })).rejects.toThrow();
+        }
+    });
+
     it('creates a temp directory for attachments and removes it on stop()', async () => {
         expect(fs.existsSync(session.tempDir)).toBe(true);
         await session.stop();

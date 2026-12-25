@@ -195,7 +195,8 @@ export default function doc({ logger, frameworkRoot, userRoot, run }: TyrContext
             res.end(html);
         });
 
-        server.listen(PORT, () => {
+        // Loopback only: without a host, Node would listen on every network interface.
+        server.listen(PORT, '127.0.0.1', () => {
             logger.success(`TS documentation ready at: http://localhost:${PORT}`);
             logger.info("Press Ctrl+C to stop.");
         });
