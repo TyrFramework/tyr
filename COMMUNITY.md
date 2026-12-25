@@ -12,8 +12,21 @@ maintained independently by its author.
   e.g. `@johndoe/tyr`. Never under `@tyrframework/*` — that scope is
   reserved for the official package.
 - **Modules:** not published to npm at all — installed via
-  `tyr --add <manifest-url>` from a `manifest.json` hosted anywhere on
-  `raw.githubusercontent.com`.
+  `tyr --add <manifest-url>` from a `manifest.json` served over https. See
+  [Modules](docs/modules.md).
+
+## Publishing your own distribution
+
+You don't need permission to fork, change or publish your own version.
+
+1. Fork this repository and make your changes.
+2. Change `name` in `package.json` to your own npm scope, for example `@yourname/tyr`.
+3. Add an npm access token to your fork as a secret called `NPM_TOKEN`
+   (Settings → Secrets and variables → Actions).
+4. Push a tag such as `v1.0.0`, matching the version in `package.json`. The
+   [`fork-release.yml`](.github/workflows/fork-release.yml) workflow runs the tests and publishes it.
+
+Your users can then install it with `npm i -g @yourname/tyr`.
 
 ## How to get listed
 
@@ -61,5 +74,5 @@ Command collections installable via `tyr --add`.
   other open-source package.
 - If two modules define colliding command names, that's between their
   maintainers to sort out — Tyr resolves collisions locally by
-  last-imported-wins (see the main README), so document that clearly if
+  last-imported-wins (see [Modules](docs/modules.md#installing)), so document that clearly if
   it applies to yours.

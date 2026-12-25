@@ -16,8 +16,8 @@ Every invocation follows the same path:
 3. **Kernel resolves the command and builds a `TyrContext`.** `Kernel.handle(args)` looks at
    `args[0]` and checks it against, in order: a handful of hardcoded flags (`--version`, `--update`,
    `--upgrade`, `--help`), the config/module-management flags (`--config`, `--modules`, `--add`,
-   `--del`, `--manifest`), the four built-in system commands (`gen`, `rem`, `doc`, `chat`, in
-   `src/core/sys/`), and finally `map.yml`'s `commands` table (resolving aliases along the way).
+   `--del`, `--manifest`), the built-in system commands (`gen`, `rem`, `doc`, `doc:build`, `chat`,
+   in `src/core/sys/`), and finally `map.yml`'s `commands` table (resolving aliases along the way).
    Before any of the latter three groups run, it assembles a `TyrContext`: every Manager from the
    Container, spread together with `frameworkRoot`, `userRoot`, and three framework-level helpers —
    `run` (invoke another command programmatically), `task` (wrap risky work with error context), and
@@ -42,5 +42,51 @@ downloads the referenced files into `~/.tyr/commands/`, adding them to `map.yml`
 hand-written command — the Kernel doesn't distinguish the two at resolution time. A separate lockfile,
 `~/.tyr/imported_modules.lock.yml`, tracks which module "owns" which command, so `tyr --update`
 (refresh) and `tyr --del` (uninstall) only ever touch files they installed, never a hand-written
-command that happens to share a name. `src/core/sys/modules.ts` implements all of this and is the
+command that happens to share a name. `tyr gen` and `tyr rem` release a command from the lockfile, so
+replacing an imported command by hand makes it yours. What this system does and doesn't protect you
+from is described in [Modules](modules.md#before-you-install). `src/core/sys/modules.ts` implements all of this and is the
 best place to see the full lifecycle: `addModule` → `syncModules` → `removeModule`.
+
+## Project structure
+
+```
+├── bin/
+│   ├── tyr.js              # Entry point: starts tyr.ts through tsx
+│   └── tyr.ts              # Creates the Kernel and runs the command
+├── src/
+│   ├── index.ts            # Public API: what a command can import
+│   ├── core/
+│   │   ├── Kernel.ts       # Resolves and runs commands
+│   │   ├── Container.ts    # Builds every Manager
+│   │   ├── Logger.ts       # Console and file output
+│   │   ├── TyrError.ts     # Error format
+│   │   ├── util/getenv.ts  # Typed access to environment variables
+│   │   └── sys/            # Built-in commands: gen, rem, config, modules, doc, chat, help
+│   └── lib/                # One file per Manager
+├── tests/
+│   ├── setup.ts            # createMockContext()
+│   └── tests/              # Unit tests, in the same folders as src/
+├── config/map.yml          # Used only by this repository's tests
+├── docs/
+└── pages/                  # The website, as a git submodule
+```
+
+Your own commands are not here. They live in `~/.tyr/commands/`: see
+[the `~/.tyr` folder](cli.md#the-tyr-folder).
+
+## Dependencies
+
+| Package | Used for |
+|---|---|
+| `tsx` | Running TypeScript without a build step |
+| `js-yaml` | Reading and writing `map.yml` and the module files |
+| `dotenv` | Loading `~/.tyr/.env` |
+| `chalk` | Colours in the terminal |
+| `execa` | Running system commands (`shell`, `git`, `sandbox`) |
+| `inquirer` | Interactive questions (`shell`) |
+| `axios` | HTTP requests (`web`, `aiVendor`) |
+| `cheerio` | Reading HTML (`web`) |
+| `mssql` | SQL Server driver (`db`) |
+| `mongodb` | MongoDB driver (`mongo`) |
+| `diff` | Showing the changes made by the coding agent (`aiContext`) |
+| `@types/inquirer`, `@types/mssql` | Types. They are regular dependencies because the package ships its TypeScript source |

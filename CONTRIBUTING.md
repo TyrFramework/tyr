@@ -10,7 +10,7 @@ codebase is built around.
 
 ## Development setup
 
-Requirements: Node 18+ and npm.
+Requirements: npm and Node 20.19+, 22.13+ or 23.5+.
 
 ```bash
 git clone https://github.com/TyrFramework/tyr.git
@@ -34,26 +34,33 @@ run `npm run prepare` once after cloning.
 npm test              # Run all tests once
 npm run test:watch    # Watch mode
 npm run test:coverage # Coverage report
-npm run test:smoke    # Verifies every registered command loads and exports a default function
+npx tsc --noEmit      # Type check
 ```
 
-### Writing tests for a new command
+There is also `npm run test:smoke`, which calls real Manager methods. **Run it only in a throwaway
+copy of the repository:** it asks questions in the terminal, runs `git init` and `git add .` in the
+current folder, and kills whatever is using port 3000. CI doesn't use it.
+
+### Writing tests for a built-in command
 
 Every command factory takes a `TyrContext` and returns an async handler. `tests/setup.ts` exports
-`createMockContext()`, which builds a fully mocked `TyrContext` (every Manager method stubbed with
+`createMockContext()`, which builds a mocked `TyrContext` (the most used Manager methods, stubbed with
 `vi.fn()`) so you can unit test a command without touching the real filesystem, shell, or network.
+For example, in `tests/tests/core/gen.test.ts`:
 
 ```typescript
-import { createMockContext } from '../tests/setup';
-import myCommand from '../src/core/sys/myCommand';
+import { createMockContext } from '../../setup.js';
+import gen from '../../../src/core/sys/gen.js';
 
-test('my command runs', async () => {
+it('explains the syntax when the file name is missing', async () => {
     const ctx = createMockContext();
-    const handler = myCommand(ctx);
-    await handler(['arg1']);
-    expect(ctx.logger.success).toHaveBeenCalled();
+    await gen(ctx)(['greet']);
+    expect(ctx.logger.info).toHaveBeenCalledWith(expect.stringContaining('tyr gen'));
+    expect(ctx.fs.write).not.toHaveBeenCalled();
 });
 ```
+
+To test the commands in your own `~/.tyr`, see [Writing commands](docs/commands.md#testing-a-command).
 
 If your command needs a mocked method or return value `createMockContext()` doesn't already
 provide, extend the relevant section of `tests/setup.ts` rather than hand-rolling a one-off mock in
@@ -67,7 +74,7 @@ convention. Match what's already there:
 - 4-space indentation, semicolons, single quotes.
 - Every exported class, method and function gets a JSDoc comment (`@class`/`@method`/
   `@description`/`@param`/`@returns`/`@example` — see any file in `src/lib/` for the pattern).
-  `src/core/sys/doc.ts` actually parses these comments to build `tyr doc`'s live reference, so
+  `src/core/sys/docData.ts` actually parses these comments to build `tyr doc`'s live reference, so
   keeping the tags consistent isn't just style — it's functional.
 - Comments and identifiers in English, even if you're more comfortable writing them in another
   language.
@@ -105,5 +112,4 @@ implementation — it's much easier to course-correct a proposal than a finished
 ## Publishing your own fork
 
 Tyr also supports a hybrid model where anyone can publish their own distribution under their own
-npm scope without contributing back — see [`COMMUNITY.md`](COMMUNITY.md) and the README's "NPM &
-Community" section if that's what you're looking for instead.
+npm scope without contributing back — see [`COMMUNITY.md`](COMMUNITY.md) if that's what you're looking for instead.

@@ -12,7 +12,7 @@ body:
 
         Before submitting, make sure:
         - Your `manifest.json` is reachable at a `raw.githubusercontent.com`
-          URL and validates against the format in the README.
+          URL and validates against the format in docs/modules.md.
         - `tyr --add <your-manifest-url>` actually works end to end.
         - Command names are namespaced or distinctive enough to avoid
           obvious collisions with built-ins or popular modules.
