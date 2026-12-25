@@ -7,7 +7,7 @@ import { Kernel } from '../src/core/Kernel.ts';
         await kernel.boot(args);
         await kernel.handle(args);
     } catch (error) {
-        console.error("Error fatal:");
+        console.error("Fatal error:");
         console.error(error);
         process.exit(1);
     }
