@@ -58,7 +58,7 @@ export class TokenManager {
      * @param {string} text - The text to estimate.
      * @returns {number} Estimated token count.
      * @example
-     * const tokens = tokens_.estimateTokens(fileContent);
+     * const count = tokens.estimateTokens(fileContent);
      */
     public estimateTokens(text: string): number {
         if (!text) return 0;
@@ -75,7 +75,7 @@ export class TokenManager {
      * @param {string | AIContentBlock[]} content - The raw content of an AIMessage.
      * @returns {string} Flattened text.
      * @example
-     * const text = tokens_.contentToText(message.content);
+     * const text = tokens.contentToText(message.content);
      */
     public contentToText(content: string | AIContentBlock[]): string {
         if (typeof content === 'string') return content;
@@ -99,7 +99,7 @@ export class TokenManager {
      * @param {AIMessage[]} messages - Messages that would be sent to AIVendorManager.
      * @returns {number} Estimated total token count, including a small per-message overhead.
      * @example
-     * const total = tokens_.estimateMessagesTokens(messages);
+     * const total = tokens.estimateMessagesTokens(messages);
      */
     public estimateMessagesTokens(messages: AIMessage[]): number {
         return messages.reduce(
@@ -115,7 +115,7 @@ export class TokenManager {
      * @param {AIMessage[]} messages - Messages that would be sent to AIVendorManager.
      * @param {number} limit - Maximum allowed estimated tokens (default: 100000).
      * @example
-     * tokens_.assertWithinLimit(messages);
+     * tokens.assertWithinLimit(messages);
      * const result = await ai.complete(messages);
      */
     public assertWithinLimit(messages: AIMessage[], limit: number = DEFAULT_MAX_INPUT_TOKENS): void {
@@ -138,7 +138,7 @@ export class TokenManager {
      * @param {number} completionTokens - Completion tokens consumed (from the vendor's response, if available).
      * @example
      * const result = await ai.complete(messages);
-     * tokens_.recordUsage(result.vendor, result.model, result.promptTokens ?? 0, result.completionTokens ?? 0);
+     * tokens.recordUsage(result.vendor, result.model, result.promptTokens ?? 0, result.completionTokens ?? 0);
      */
     public recordUsage(vendor: string, model: string, promptTokens: number, completionTokens: number): void {
         const entry: UsageEntry = {
@@ -162,7 +162,7 @@ export class TokenManager {
      * broken down by vendor/model.
      * @returns {Promise<UsageStats>} Aggregated usage statistics.
      * @example
-     * const stats = await tokens_.getUsageStats();
+     * const stats = await tokens.getUsageStats();
      * logger.info(`Total tokens used: ${stats.totalPromptTokens + stats.totalCompletionTokens}`);
      */
     public async getUsageStats(): Promise<UsageStats> {

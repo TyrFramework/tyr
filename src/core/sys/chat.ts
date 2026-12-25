@@ -6,7 +6,7 @@
  * handler that bridges the two: turn a `ChatMessageContext` into an `AIMessage[]` prompt, route it
  * through `aiVendor.completeWithPriority()`, and return the reply text. A custom command wanting
  * different chat behaviour (a different vendor, tool use, a canned responder) can copy this file
- * and only change the body of `onMessage()` — see the "customise it" example in README.md.
+ * and only change the body of `onMessage()` — see "Writing your own" in docs/chat.md.
  */
 import path from 'path';
 import { readFile } from 'fs/promises';

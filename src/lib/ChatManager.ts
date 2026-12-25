@@ -186,7 +186,7 @@ export class ChatManager {
      * chat.onMessage(async ({ message, history, dir }) => {
      *   const result = await aiVendor.complete([
      *     { role: 'system', content: `You are assisting inside ${dir}.` },
-     *     ...history.map(m => ({ role: m.role === 'user' ? 'user' : 'assistant', content: m.text })),
+     *     ...history.map(m => ({ role: m.role === 'user' ? 'user' as const : 'assistant' as const, content: m.text })),
      *   ]);
      *   return result.content;
      * });

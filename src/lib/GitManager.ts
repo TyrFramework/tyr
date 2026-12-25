@@ -81,7 +81,7 @@ export class GitManager {
      * @param {string} repoUrl - The HTTPS or SSH URL of the repository.
      * @param {string} destDir - The absolute path of the destination directory.
      * @example
-     * await git.cloneTo('git@github.com:org/repo.git', '/path/to/dest');
+     * await git.cloneTo('https://github.com/org/repo.git', '/path/to/dest');
      */
     public async cloneTo(repoUrl: string, destDir: string): Promise<void> {
         this.logger.info(`Cloning ${repoUrl}...`);
@@ -103,7 +103,7 @@ export class GitManager {
      * @param {string} repoUrl - The URL of the repository to check.
      * @returns {Promise<boolean>} True if the repository is reachable.
      * @example
-     * const exists = await git.checkRepoExists('git@github.com:org/repo.git');
+     * const exists = await git.checkRepoExists('https://github.com/org/repo.git');
      */
     public async checkRepoExists(repoUrl: string): Promise<boolean> {
         try {
@@ -121,7 +121,7 @@ export class GitManager {
      * @param {string} dir - The absolute path of the directory to initialise.
      * @param {string} remoteUrl - The remote URL to set as origin.
      * @example
-     * await git.initWithRemote('/path/to/dir', 'git@github.com:org/repo.git');
+     * await git.initWithRemote('/path/to/dir', 'https://github.com/org/repo.git');
      */
     public async initWithRemote(dir: string, remoteUrl: string): Promise<void> {
         try {

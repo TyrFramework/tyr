@@ -46,8 +46,7 @@ export class SQLManager {
    * @param {string} query - The full SELECT command.
    * @returns {Promise<any[]>} The result records.
    * @example
-   * await dbManager.init();
-   * const data = await dbManager.select('SELECT * FROM table');
+   * const rows = await db.select('SELECT * FROM users');
    */
   public async select(query: string): Promise<any[]> {
     await this.init();

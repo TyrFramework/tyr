@@ -87,7 +87,8 @@ export class Container {
      * I/O, so this is effectively synchronous today; the `await` in Kernel is there so adding
      * async setup later (e.g. a Manager that pings a service on startup) wouldn't require a call-site
      * change.
-     * @param {boolean} isDebug - Whether `--debug` was passed; controls the Logger's verbosity.
+     * @param {boolean} isDebug - Whether `--debug` was passed. Handed to the Logger, which doesn't
+     *   filter by it: warnings and errors are always printed (see TyrError.handle() for its effect).
      * @example
      * const container = new Container();
      * await container.init(false);

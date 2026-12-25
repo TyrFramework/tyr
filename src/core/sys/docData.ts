@@ -177,7 +177,7 @@ const buildId = await task('Building project', async () => {
             description: 'Stops command execution immediately by throwing a controlled error. Allows adding a "suggestion" to help the user resolve the issue.',
             example: `
 // Use it for logic validations
-if (!fs.existsSync('./package.json')) {
+if (!fs.exists('./package.json')) {
     fail(
         'npm package file not found',
         'Run "npm init -y" to generate one.'
