@@ -75,7 +75,7 @@ tyr --del tyrai         # uninstall the module
 ## Publishing your own
 
 1. Link `~/.tyr` to a public GitHub repository. Read [what `--repo` does](cli.md#setup) first,
-   especially which files it doesn't exclude from git.
+   especially which files should stay out of git.
 
    ```bash
    tyr --config --repo https://github.com/you/your-commands

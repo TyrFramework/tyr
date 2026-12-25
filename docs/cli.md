@@ -39,8 +39,9 @@ With `--repo`:
   repository, such as `.env`, remain only in the backup.
 
 > [!WARNING]
-> The generated `.gitignore` excludes `.env` and `node_modules`, but not `logs/`, `.tyr-mem/` (past
-> AI conversations) or `.bak` files. Add them before you push to a public repository.
+> The generated `.gitignore` excludes `.env`, `node_modules`, `logs/`, `.tyr-mem/` (past AI
+> conversations) and `.bak` files. If you created `~/.tyr` with version 1.0.4 or earlier, or your
+> repository already had a `map.yml`, check that yours does too before you push.
 
 ## Modules
 
@@ -74,7 +75,7 @@ Add `--debug` to any command to see stack traces.
 ├── map.yml                      # Command names, their files and aliases
 ├── .env                         # Your API keys and settings. You create it
 ├── .env.example                 # Template for .env
-├── .gitignore                   # Excludes .env and node_modules
+├── .gitignore                   # Excludes .env, logs, backups and node_modules
 ├── aliases, plugins             # Loaded by your shell. End in .ps1 on Windows
 ├── imported_modules.yaml        # Installed modules and their manifest URLs
 ├── imported_modules.lock.yml    # Which module installed each command

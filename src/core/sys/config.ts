@@ -189,6 +189,11 @@ const GIT_IGNORE = `# ENVIRONMENT
 
 # NODE 
 node_modules
+
+# PRIVATE OR LOCAL: logs, AI conversations and backups
+logs/
+.tyr-mem/
+*.bak
 `;
 
 function makeTimestamp(): string {
@@ -339,6 +344,14 @@ export default function config({ logger, fs: tyrFs, frameworkRoot, shell }: TyrC
             if (!tyrFs.exists(gitignorePath)) {
                 await tyrFs.write(gitignorePath, GIT_IGNORE);
                 logger.success(`File created: ${gitignorePath}`);
+            } else {
+                // Everything here may be pushed below, so complete an existing file too.
+                const current = (await tyrFs.read(gitignorePath)) ?? '';
+                const present = current.split(/\r?\n/).map((line) => line.trim());
+                const missing = GIT_IGNORE.split('\n').filter((line) => line.trim() && !line.startsWith('#') && !present.includes(line));
+                if (missing.length > 0) {
+                    await tyrFs.write(gitignorePath, `${current.trimEnd()}\n${missing.join('\n')}\n`);
+                }
             }
 
             const packageJsonPath = path.join(userRoot, 'package.json');

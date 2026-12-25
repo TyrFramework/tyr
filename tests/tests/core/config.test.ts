@@ -86,6 +86,37 @@ describe('config (tyr --config)', () => {
         expect(maps.some((map) => map.includes('mine'))).toBe(true);
     }, 30000);
 
+    it('never pushes logs, AI conversations or backups, even if the repo has its own .gitignore', async () => {
+        const remoteDir = fs.mkdtempSync(path.join(os.tmpdir(), 'tyr-config-remote-'));
+        await execa('git', ['init', '--bare', '-b', 'main'], { cwd: remoteDir });
+        const seedDir = fs.mkdtempSync(path.join(os.tmpdir(), 'tyr-config-seed-'));
+        await execa('git', ['clone', remoteDir, seedDir]);
+        fs.writeFileSync(path.join(seedDir, '.gitignore'), 'dist');
+        await execa('git', ['add', '.'], { cwd: seedDir });
+        const identity = ['-c', 'user.email=test@example.com', '-c', 'user.name=Test'];
+        await execa('git', [...identity, 'commit', '-m', 'initial'], { cwd: seedDir });
+        await execa('git', ['push', 'origin', 'HEAD:main'], { cwd: seedDir });
+
+        const userRoot = path.join(homeDir, '.tyr');
+        fs.mkdirSync(path.join(userRoot, 'logs'), { recursive: true });
+        fs.writeFileSync(path.join(userRoot, 'logs', 'today.log'), 'private');
+
+        await config(context)(['--repo', remoteDir]);
+
+        expect(fs.readFileSync(path.join(userRoot, '.gitignore'), 'utf-8').split('\n')[0]).toBe('dist');
+        fs.mkdirSync(path.join(userRoot, '.tyr-mem'), { recursive: true });
+        fs.writeFileSync(path.join(userRoot, '.tyr-mem', 'chat.yml'), 'private');
+        fs.writeFileSync(path.join(userRoot, 'map.yml.bak'), 'old');
+        fs.writeFileSync(path.join(userRoot, '.env'), 'KEY=private');
+        const { stdout } = await execa('git', ['ls-files', '--cached', '--others', '--exclude-standard'], { cwd: userRoot });
+        const files = stdout.split('\n');
+        expect(files).toContain('map.yml');
+        expect(files.filter((f) => /^(logs|\.tyr-mem|node_modules)\/|\.bak$|^\.env$/.test(f))).toEqual([]);
+
+        fs.rmSync(remoteDir, { recursive: true, force: true });
+        fs.rmSync(seedDir, { recursive: true, force: true });
+    }, 30000);
+
     it('backfills imported_modules.yaml when cloning a repo that predates the feature', async () => {
         // Set up a bare "remote" and a working clone that already has map.yml
         // (an established ~/.tyr repo) but no imported_modules.yaml, mirroring
