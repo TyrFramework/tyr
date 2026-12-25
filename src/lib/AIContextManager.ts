@@ -487,7 +487,7 @@ export class AIContextManager {
             }
             return `# package.json (summary)\n\`\`\`json\n${JSON.stringify(summary, null, 2)}\n\`\`\``;
         } catch {
-            this.logger.info(`package.json en ${pkgPath} no es JSON válido, se omite del snapshot.`);
+            this.logger.info(`${pkgPath} is not valid JSON; leaving it out of the snapshot.`);
             return null;
         }
     }
@@ -539,7 +539,7 @@ export class AIContextManager {
             }
 
             if (hiddenCount > 0) {
-                lines.push(`${prefix}… y ${hiddenCount} elemento(s) más`);
+                lines.push(`${prefix}… and ${hiddenCount} more item(s)`);
             }
         };
 
@@ -578,7 +578,7 @@ export class AIContextManager {
      * @returns {Promise<string>} Absolute path of the generated file.
      */
     public async generateContextFile(dir: string): Promise<string> {
-        this.logger.info('No se encontró archivo de contexto. Analizando el proyecto para generar uno...');
+        this.logger.info('No context file found. Analyzing the project to generate one...');
 
         const snapshot = await this.buildProjectSnapshot(dir);
         const messages: AIMessage[] = [
@@ -591,9 +591,9 @@ export class AIContextManager {
             result = await this.ai.complete(messages, { temperature: 0.2 });
         } catch (err) {
             throw new TyrError(
-                `No se pudo generar el archivo de contexto para ${dir}`,
+                `Could not generate the context file for ${dir}`,
                 err,
-                'Revisa la configuración de tu vendor de IA y la conectividad de red, luego reintenta.'
+                'Check your AI vendor configuration and network connection, then try again.'
             );
         }
 
@@ -630,9 +630,9 @@ export class AIContextManager {
 
         if (blocks.length === 0) {
             throw new TyrError(
-                `Se encontraron archivos de contexto pero están vacíos o son ilegibles en: ${dir}`,
+                `Context files were found but are empty or unreadable in: ${dir}`,
                 null,
-                'Revisa el contenido de tu archivo CLAUDE.md/AGENTS.md.'
+                'Check the content of your CLAUDE.md/AGENTS.md file.'
             );
         }
 

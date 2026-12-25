@@ -49,7 +49,7 @@ export default function chat({ logger, chat: chatManager, aiVendor, fail }: TyrC
         // back-and-forth is more disruptive than in a one-shot batch command.
         const priority = (parseFlag(args, '--priority') as TaskPriority | undefined) ?? 'mid';
 
-        // Complexity/cost ceiling ("techo de complejidad"): no resolved priority may ever exceed
+        // Complexity/cost ceiling: no resolved priority may ever exceed
         // this, no matter what --priority above (or a future per-message override) asks for. Falls
         // back to AI_CHAT_MAX_PRIORITY so a chat session can be capped independently from ai:code /
         // ai:describe (which fall back to the general AI_MAX_PRIORITY instead — see
